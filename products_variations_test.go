@@ -1,0 +1,121 @@
+package woocommerce
+
+import (
+	"context"
+	"net/http"
+	"testing"
+)
+
+func TestProductVariationsCreate(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		assertMethod(t, r, http.MethodPost)
+		assertPathSuffix(t, r, "/products/100/variations")
+		writeJSON(w, &ProductVariation{ID: 200, Sku: "TS-001-367G", RegularPrice: "18.40"})
+	})
+
+	variation, _, err := client.ProductVariations.Create(context.Background(), "100", &ProductVariation{
+		RegularPrice: "18.40",
+		Attributes:   []VariationAttribute{{Name: "Weight", Option: "367g"}},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if variation.ID != 200 {
+		t.Errorf("ID: got %d, want 200", variation.ID)
+	}
+	if variation.Sku != "TS-001-367G" {
+		t.Errorf("Sku: got %s, want TS-001-367G", variation.Sku)
+	}
+}
+
+func TestProductVariationsGet(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		assertMethod(t, r, http.MethodGet)
+		assertPathSuffix(t, r, "/products/100/variations/200")
+		writeJSON(w, &ProductVariation{ID: 200, StockStatus: "instock"})
+	})
+
+	variation, _, err := client.ProductVariations.Get(context.Background(), "100", "200")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if variation.StockStatus != "instock" {
+		t.Errorf("StockStatus: got %s, want instock", variation.StockStatus)
+	}
+}
+
+func TestProductVariationsList(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		assertMethod(t, r, http.MethodGet)
+		assertPathSuffix(t, r, "/products/100/variations")
+		if r.URL.Query().Get("per_page") != "50" {
+			t.Errorf("expected per_page=50, got %q", r.URL.Query().Get("per_page"))
+		}
+		writeJSON(w, &[]ProductVariation{{ID: 200}, {ID: 201}, {ID: 202}})
+	})
+
+	variations, _, err := client.ProductVariations.List(context.Background(), "100", &ListProductVariationParams{PerPage: 50})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(variations) != 3 {
+		t.Errorf("len: got %d, want 3", len(variations))
+	}
+}
+
+func TestProductVariationsUpdate(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		assertMethod(t, r, http.MethodPut)
+		assertPathSuffix(t, r, "/products/100/variations/200")
+		writeJSON(w, &ProductVariation{ID: 200, RegularPrice: "19.99"})
+	})
+
+	variation, _, err := client.ProductVariations.Update(context.Background(), "100", "200", &ProductVariation{RegularPrice: "19.99"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if variation.RegularPrice != "19.99" {
+		t.Errorf("RegularPrice: got %s, want 19.99", variation.RegularPrice)
+	}
+}
+
+func TestProductVariationsDelete(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		assertMethod(t, r, http.MethodDelete)
+		assertPathSuffix(t, r, "/products/100/variations/200")
+		writeJSON(w, &ProductVariation{ID: 200})
+	})
+
+	variation, _, err := client.ProductVariations.Delete(context.Background(), "100", "200", &DeleteProductParams{Force: "true"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if variation.ID != 200 {
+		t.Errorf("ID: got %d, want 200", variation.ID)
+	}
+}
+
+func TestProductVariationsBatch(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		assertMethod(t, r, http.MethodPost)
+		assertPathSuffix(t, r, "/products/100/variations/batch")
+		writeJSON(w, &BatchProductVariationUpdateResponse{
+			Create: []ProductVariation{{ID: 201}},
+			Delete: []ProductVariation{{ID: 199}},
+		})
+	})
+
+	resp, _, err := client.ProductVariations.Batch(context.Background(), "100", &BatchProductVariationUpdate{
+		Create: []ProductVariation{{RegularPrice: "12.00"}},
+		Delete: []int{199},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(resp.Create) != 1 || resp.Create[0].ID != 201 {
+		t.Errorf("Create: got %+v, want [{ID:201}]", resp.Create)
+	}
+	if len(resp.Delete) != 1 || resp.Delete[0].ID != 199 {
+		t.Errorf("Delete: got %+v, want [{ID:199}]", resp.Delete)
+	}
+}
