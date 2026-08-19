@@ -82,6 +82,27 @@ func TestProductsList(t *testing.T) {
 	}
 }
 
+func TestProductsCreate_GlobalUniqueID(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		var body Product
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		if body.GlobalUniqueID != "0012345678905" {
+			t.Errorf("request GlobalUniqueID: got %q, want 0012345678905", body.GlobalUniqueID)
+		}
+		writeJSON(w, &Product{ID: 20, Name: "T-Shirt", GlobalUniqueID: body.GlobalUniqueID})
+	})
+
+	product, _, err := client.Products.Create(context.Background(), &Product{Name: "T-Shirt", GlobalUniqueID: "0012345678905"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if product.GlobalUniqueID != "0012345678905" {
+		t.Errorf("GlobalUniqueID: got %q, want 0012345678905", product.GlobalUniqueID)
+	}
+}
+
 func TestProductsUpdate(t *testing.T) {
 	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
 		assertMethod(t, r, http.MethodPut)

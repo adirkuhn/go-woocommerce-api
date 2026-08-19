@@ -24,42 +24,46 @@ type ProductVariationsService struct {
 
 // ProductVariation object. Reference: https://woocommerce.github.io/woocommerce-rest-api-docs/#product-variation-properties
 type ProductVariation struct {
-	ID                int                 `json:"id,omitempty"`
-	DateCreated       string              `json:"date_created,omitempty"`
-	DateCreatedGmt    string              `json:"date_created_gmt,omitempty"`
-	DateModified      string              `json:"date_modified,omitempty"`
-	DateModifiedGmt   string              `json:"date_modified_gmt,omitempty"`
-	Description       string              `json:"description,omitempty"`
-	Permalink         string              `json:"permalink,omitempty"`
-	Sku               string              `json:"sku,omitempty"`
-	Price             FlexibleString      `json:"price,omitempty"`
-	RegularPrice      FlexibleString      `json:"regular_price,omitempty"`
-	SalePrice         FlexibleString      `json:"sale_price,omitempty"`
-	DateOnSaleFrom    string              `json:"date_on_sale_from,omitempty"`
-	DateOnSaleFromGmt string              `json:"date_on_sale_from_gmt,omitempty"`
-	DateOnSaleTo      string              `json:"date_on_sale_to,omitempty"`
-	DateOnSaleToGmt   string              `json:"date_on_sale_to_gmt,omitempty"`
-	OnSale            bool                `json:"on_sale,omitempty"`
-	Status            string              `json:"status,omitempty"`
-	Purchasable       bool                `json:"purchasable,omitempty"`
-	Virtual           bool                `json:"virtual,omitempty"`
-	Downloadable      bool                `json:"downloadable,omitempty"`
-	Downloads         []ProductDownloads  `json:"downloads,omitempty"`
-	DownloadLimit     int                 `json:"download_limit,omitempty"`
-	DownloadExpiry    int                 `json:"download_expiry,omitempty"`
-	TaxStatus         string              `json:"tax_status,omitempty"`
-	TaxClass          string              `json:"tax_class,omitempty"`
-	ManageStock       bool                `json:"manage_stock,omitempty"`
-	StockQuantity     *int                `json:"stock_quantity,omitempty"`
-	StockStatus       string              `json:"stock_status,omitempty"`
-	Backorders        string              `json:"backorders,omitempty"`
-	BackordersAllowed bool                `json:"backorders_allowed,omitempty"`
-	Backordered       bool                `json:"backordered,omitempty"`
-	Weight            string              `json:"weight,omitempty"`
-	Dimensions        *ProductDimensions  `json:"dimensions,omitempty"`
-	ShippingClass     string              `json:"shipping_class,omitempty"`
-	ShippingClassID   int                 `json:"shipping_class_id,omitempty"`
-	Image             *Image              `json:"image,omitempty"`
+	ID              int    `json:"id,omitempty"`
+	DateCreated     string `json:"date_created,omitempty"`
+	DateCreatedGmt  string `json:"date_created_gmt,omitempty"`
+	DateModified    string `json:"date_modified,omitempty"`
+	DateModifiedGmt string `json:"date_modified_gmt,omitempty"`
+	Description     string `json:"description,omitempty"`
+	Permalink       string `json:"permalink,omitempty"`
+	Sku             string `json:"sku,omitempty"`
+	// GlobalUniqueID is WooCommerce core's native "GTIN, UPC, EAN, or ISBN"
+	// field (WC 8.0+) -- same as Product.GlobalUniqueID, but per-variation
+	// since each variation is its own sellable unit with its own identifier.
+	GlobalUniqueID    string             `json:"global_unique_id,omitempty"`
+	Price             FlexibleString     `json:"price,omitempty"`
+	RegularPrice      FlexibleString     `json:"regular_price,omitempty"`
+	SalePrice         FlexibleString     `json:"sale_price,omitempty"`
+	DateOnSaleFrom    string             `json:"date_on_sale_from,omitempty"`
+	DateOnSaleFromGmt string             `json:"date_on_sale_from_gmt,omitempty"`
+	DateOnSaleTo      string             `json:"date_on_sale_to,omitempty"`
+	DateOnSaleToGmt   string             `json:"date_on_sale_to_gmt,omitempty"`
+	OnSale            bool               `json:"on_sale,omitempty"`
+	Status            string             `json:"status,omitempty"`
+	Purchasable       bool               `json:"purchasable,omitempty"`
+	Virtual           bool               `json:"virtual,omitempty"`
+	Downloadable      bool               `json:"downloadable,omitempty"`
+	Downloads         []ProductDownloads `json:"downloads,omitempty"`
+	DownloadLimit     int                `json:"download_limit,omitempty"`
+	DownloadExpiry    int                `json:"download_expiry,omitempty"`
+	TaxStatus         string             `json:"tax_status,omitempty"`
+	TaxClass          string             `json:"tax_class,omitempty"`
+	ManageStock       bool               `json:"manage_stock,omitempty"`
+	StockQuantity     *int               `json:"stock_quantity,omitempty"`
+	StockStatus       string             `json:"stock_status,omitempty"`
+	Backorders        string             `json:"backorders,omitempty"`
+	BackordersAllowed bool               `json:"backorders_allowed,omitempty"`
+	Backordered       bool               `json:"backordered,omitempty"`
+	Weight            string             `json:"weight,omitempty"`
+	Dimensions        *ProductDimensions `json:"dimensions,omitempty"`
+	ShippingClass     string             `json:"shipping_class,omitempty"`
+	ShippingClassID   int                `json:"shipping_class_id,omitempty"`
+	Image             *Image             `json:"image,omitempty"`
 	// Attributes selects which of the parent product's declared attribute
 	// options this variation represents -- e.g. {Name: "Weight", Option:
 	// "367g"}. The value must already be listed in that attribute's Options

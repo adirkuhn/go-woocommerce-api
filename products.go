@@ -21,21 +21,25 @@ type ProductsService struct {
 
 // Product object. Reference: https://woocommerce.github.io/woocommerce-rest-api-docs/#product-properties
 type Product struct {
-	ID                int                 `json:"id,omitempty"`
-	Name              string              `json:"name,omitempty"`
-	Slug              string              `json:"slug,omitempty"`
-	Permalink         string              `json:"permalink,omitempty"`
-	DateCreated       string              `json:"date_created,omitempty"`
-	DateCreatedGmt    string              `json:"date_created_gmt,omitempty"`
-	DateModified      string              `json:"date_modified,omitempty"`
-	DateModifiedGmt   string              `json:"date_modified_gmt,omitempty"`
-	Type              string              `json:"type,omitempty"`
-	Status            string              `json:"status,omitempty"`
-	Featured          bool                `json:"featured,omitempty"`
-	CatalogVisibility string              `json:"catalog_visibility,omitempty"`
-	Description       string              `json:"description,omitempty"`
-	ShortDescription  string              `json:"short_description,omitempty"`
-	Sku               string              `json:"sku,omitempty"`
+	ID                int    `json:"id,omitempty"`
+	Name              string `json:"name,omitempty"`
+	Slug              string `json:"slug,omitempty"`
+	Permalink         string `json:"permalink,omitempty"`
+	DateCreated       string `json:"date_created,omitempty"`
+	DateCreatedGmt    string `json:"date_created_gmt,omitempty"`
+	DateModified      string `json:"date_modified,omitempty"`
+	DateModifiedGmt   string `json:"date_modified_gmt,omitempty"`
+	Type              string `json:"type,omitempty"`
+	Status            string `json:"status,omitempty"`
+	Featured          bool   `json:"featured,omitempty"`
+	CatalogVisibility string `json:"catalog_visibility,omitempty"`
+	Description       string `json:"description,omitempty"`
+	ShortDescription  string `json:"short_description,omitempty"`
+	Sku               string `json:"sku,omitempty"`
+	// GlobalUniqueID is WooCommerce core's native "GTIN, UPC, EAN, or ISBN"
+	// product field (WC 8.0+) -- shown in the product-data UI, not a custom
+	// meta_data entry.
+	GlobalUniqueID    string              `json:"global_unique_id,omitempty"`
 	Price             FlexibleString      `json:"price,omitempty"`
 	RegularPrice      FlexibleString      `json:"regular_price,omitempty"`
 	SalePrice         FlexibleString      `json:"sale_price,omitempty"`

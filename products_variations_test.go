@@ -2,6 +2,7 @@ package woocommerce
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"testing"
 )
@@ -25,6 +26,30 @@ func TestProductVariationsCreate(t *testing.T) {
 	}
 	if variation.Sku != "TS-001-367G" {
 		t.Errorf("Sku: got %s, want TS-001-367G", variation.Sku)
+	}
+}
+
+func TestProductVariationsCreate_GlobalUniqueID(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		var body ProductVariation
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		if body.GlobalUniqueID != "0012345678905" {
+			t.Errorf("request GlobalUniqueID: got %q, want 0012345678905", body.GlobalUniqueID)
+		}
+		writeJSON(w, &ProductVariation{ID: 200, GlobalUniqueID: body.GlobalUniqueID})
+	})
+
+	variation, _, err := client.ProductVariations.Create(context.Background(), "100", &ProductVariation{
+		RegularPrice: "18.40", GlobalUniqueID: "0012345678905",
+		Attributes: []VariationAttribute{{Name: "Weight", Option: "367g"}},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if variation.GlobalUniqueID != "0012345678905" {
+		t.Errorf("GlobalUniqueID: got %q, want 0012345678905", variation.GlobalUniqueID)
 	}
 }
 
