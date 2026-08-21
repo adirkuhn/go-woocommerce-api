@@ -42,12 +42,16 @@ type Product struct {
 	GlobalUniqueID    string              `json:"global_unique_id,omitempty"`
 	Price             FlexibleString      `json:"price,omitempty"`
 	RegularPrice      FlexibleString      `json:"regular_price,omitempty"`
-	// SalePrice deliberately has no omitempty: an empty string is Woo's
-	// "no sale price" value, and omitempty would drop the key from the
-	// request body entirely -- Woo's REST API treats a missing key on
-	// update as "leave unchanged", so a caller could never clear an
-	// existing sale price back to none.
-	SalePrice         FlexibleString      `json:"sale_price"`
+	// SalePrice is a pointer so a caller can distinguish "don't touch this
+	// field" (nil -- omitted from the request, Woo leaves it as-is) from
+	// "explicitly clear it" (non-nil pointer to "" -- still sent on the
+	// wire since FlexibleString's zero value is meaningful here). A plain
+	// FlexibleString with omitempty could only ever mean the former --
+	// every caller's zero value looks identical, so an update that never
+	// intended to touch price (e.g. a stock-only push) would
+	// indistinguishably clear an existing sale price. Same reasoning as
+	// StockQuantity's *int below.
+	SalePrice         *FlexibleString     `json:"sale_price,omitempty"`
 	DateOnSaleFrom    string              `json:"date_on_sale_from,omitempty"`
 	DateOnSaleFromGmt string              `json:"date_on_sale_from_gmt,omitempty"`
 	DateOnSaleTo      string              `json:"date_on_sale_to,omitempty"`

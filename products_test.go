@@ -119,11 +119,11 @@ func TestProductsUpdate(t *testing.T) {
 	}
 }
 
-// TestProductsUpdate_ClearedSalePriceReachesTheWire proves an empty
-// SalePrice is sent as an explicit "" on the wire rather than dropped by
-// omitempty. WooCommerce's REST API treats a missing key on PUT as "leave
-// unchanged", so dropping the key would make it impossible for a caller to
-// ever clear a previously-set sale price back to none.
+// TestProductsUpdate_ClearedSalePriceReachesTheWire proves an explicitly-set
+// empty SalePrice (a non-nil pointer to "") is sent on the wire rather than
+// dropped by omitempty. WooCommerce's REST API treats a missing key on PUT
+// as "leave unchanged", so dropping the key would make it impossible for a
+// caller to ever clear a previously-set sale price back to none.
 func TestProductsUpdate_ClearedSalePriceReachesTheWire(t *testing.T) {
 	var raw map[string]json.RawMessage
 	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
@@ -131,10 +131,11 @@ func TestProductsUpdate_ClearedSalePriceReachesTheWire(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
 			t.Fatalf("decode request body: %v", err)
 		}
-		writeJSON(w, &Product{ID: 20, RegularPrice: "29.99", SalePrice: ""})
+		writeJSON(w, &Product{ID: 20, RegularPrice: "29.99"})
 	})
 
-	_, _, err := client.Products.Update(context.Background(), "20", &Product{RegularPrice: "29.99", SalePrice: ""})
+	clearedSalePrice := FlexibleString("")
+	_, _, err := client.Products.Update(context.Background(), "20", &Product{RegularPrice: "29.99", SalePrice: &clearedSalePrice})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -144,6 +145,30 @@ func TestProductsUpdate_ClearedSalePriceReachesTheWire(t *testing.T) {
 	}
 	if string(v) != `""` {
 		t.Errorf("sale_price: got %s, want empty string", v)
+	}
+}
+
+// TestProductsUpdate_UntouchedSalePriceStaysOffTheWire is
+// ClearedSalePriceReachesTheWire's counterpart: an Update call that never
+// sets SalePrice at all (nil, e.g. a stock-only push) must omit the key
+// entirely rather than sending an empty string -- a caller with no opinion
+// on price must never accidentally clear an existing sale price.
+func TestProductsUpdate_UntouchedSalePriceStaysOffTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	stockQuantity := 0
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &Product{ID: 20})
+	})
+
+	_, _, err := client.Products.Update(context.Background(), "20", &Product{StockQuantity: &stockQuantity})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, ok := raw["sale_price"]; ok {
+		t.Fatal("sale_price key present in a stock-only update -- would clear an existing sale price on Woo's side")
 	}
 }
 
@@ -348,8 +373,8 @@ func TestProductsGet_NumericSalePrice_UnmarshalsAsString(t *testing.T) {
 	if product.RegularPrice != "7.98" {
 		t.Errorf("RegularPrice: got %q, want %q", product.RegularPrice, "7.98")
 	}
-	if product.SalePrice != "6.99" {
-		t.Errorf("SalePrice: got %q, want %q", product.SalePrice, "6.99")
+	if product.SalePrice == nil || *product.SalePrice != "6.99" {
+		t.Errorf("SalePrice: got %v, want %q", product.SalePrice, "6.99")
 	}
 }
 

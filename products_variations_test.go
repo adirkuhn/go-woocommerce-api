@@ -115,10 +115,11 @@ func TestProductVariationsUpdate_ClearedSalePriceReachesTheWire(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
 			t.Fatalf("decode request body: %v", err)
 		}
-		writeJSON(w, &ProductVariation{ID: 200, RegularPrice: "19.99", SalePrice: ""})
+		writeJSON(w, &ProductVariation{ID: 200, RegularPrice: "19.99"})
 	})
 
-	_, _, err := client.ProductVariations.Update(context.Background(), "100", "200", &ProductVariation{RegularPrice: "19.99", SalePrice: ""})
+	clearedSalePrice := FlexibleString("")
+	_, _, err := client.ProductVariations.Update(context.Background(), "100", "200", &ProductVariation{RegularPrice: "19.99", SalePrice: &clearedSalePrice})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -128,6 +129,28 @@ func TestProductVariationsUpdate_ClearedSalePriceReachesTheWire(t *testing.T) {
 	}
 	if string(v) != `""` {
 		t.Errorf("sale_price: got %s, want empty string", v)
+	}
+}
+
+// TestProductVariationsUpdate_UntouchedSalePriceStaysOffTheWire is
+// ProductVariation's counterpart to
+// TestProductsUpdate_UntouchedSalePriceStaysOffTheWire.
+func TestProductVariationsUpdate_UntouchedSalePriceStaysOffTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	stockQuantity := 0
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &ProductVariation{ID: 200})
+	})
+
+	_, _, err := client.ProductVariations.Update(context.Background(), "100", "200", &ProductVariation{StockQuantity: &stockQuantity})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, ok := raw["sale_price"]; ok {
+		t.Fatal("sale_price key present in a stock-only update -- would clear an existing sale price on Woo's side")
 	}
 }
 
