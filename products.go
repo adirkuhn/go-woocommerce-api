@@ -42,7 +42,12 @@ type Product struct {
 	GlobalUniqueID    string              `json:"global_unique_id,omitempty"`
 	Price             FlexibleString      `json:"price,omitempty"`
 	RegularPrice      FlexibleString      `json:"regular_price,omitempty"`
-	SalePrice         FlexibleString      `json:"sale_price,omitempty"`
+	// SalePrice deliberately has no omitempty: an empty string is Woo's
+	// "no sale price" value, and omitempty would drop the key from the
+	// request body entirely -- Woo's REST API treats a missing key on
+	// update as "leave unchanged", so a caller could never clear an
+	// existing sale price back to none.
+	SalePrice         FlexibleString      `json:"sale_price"`
 	DateOnSaleFrom    string              `json:"date_on_sale_from,omitempty"`
 	DateOnSaleFromGmt string              `json:"date_on_sale_from_gmt,omitempty"`
 	DateOnSaleTo      string              `json:"date_on_sale_to,omitempty"`

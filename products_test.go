@@ -119,6 +119,34 @@ func TestProductsUpdate(t *testing.T) {
 	}
 }
 
+// TestProductsUpdate_ClearedSalePriceReachesTheWire proves an empty
+// SalePrice is sent as an explicit "" on the wire rather than dropped by
+// omitempty. WooCommerce's REST API treats a missing key on PUT as "leave
+// unchanged", so dropping the key would make it impossible for a caller to
+// ever clear a previously-set sale price back to none.
+func TestProductsUpdate_ClearedSalePriceReachesTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		assertMethod(t, r, http.MethodPut)
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &Product{ID: 20, RegularPrice: "29.99", SalePrice: ""})
+	})
+
+	_, _, err := client.Products.Update(context.Background(), "20", &Product{RegularPrice: "29.99", SalePrice: ""})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	v, ok := raw["sale_price"]
+	if !ok {
+		t.Fatal("sale_price key missing from request body -- omitempty dropped a cleared sale price")
+	}
+	if string(v) != `""` {
+		t.Errorf("sale_price: got %s, want empty string", v)
+	}
+}
+
 func TestProductsDelete(t *testing.T) {
 	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
 		assertMethod(t, r, http.MethodDelete)

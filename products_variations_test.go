@@ -104,6 +104,33 @@ func TestProductVariationsUpdate(t *testing.T) {
 	}
 }
 
+// TestProductVariationsUpdate_ClearedSalePriceReachesTheWire is
+// ProductVariation's counterpart to
+// TestProductsUpdate_ClearedSalePriceReachesTheWire -- same omitempty
+// footgun on the same field, on a separate struct.
+func TestProductVariationsUpdate_ClearedSalePriceReachesTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		assertMethod(t, r, http.MethodPut)
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &ProductVariation{ID: 200, RegularPrice: "19.99", SalePrice: ""})
+	})
+
+	_, _, err := client.ProductVariations.Update(context.Background(), "100", "200", &ProductVariation{RegularPrice: "19.99", SalePrice: ""})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	v, ok := raw["sale_price"]
+	if !ok {
+		t.Fatal("sale_price key missing from request body -- omitempty dropped a cleared sale price")
+	}
+	if string(v) != `""` {
+		t.Errorf("sale_price: got %s, want empty string", v)
+	}
+}
+
 func TestProductVariationsDelete(t *testing.T) {
 	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
 		assertMethod(t, r, http.MethodDelete)
