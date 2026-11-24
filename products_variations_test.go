@@ -194,3 +194,45 @@ func TestProductVariationsBatch(t *testing.T) {
 		t.Errorf("Delete: got %+v, want [{ID:199}]", resp.Delete)
 	}
 }
+
+// ProductVariation's counterpart to
+// TestProductsUpdate_ClearedSaleEndDateReachesTheWire.
+func TestProductVariationsUpdate_ClearedSaleEndDateReachesTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &ProductVariation{ID: 200})
+	})
+
+	noEndDate := ""
+	_, _, err := client.ProductVariations.Update(context.Background(), "100", "200", &ProductVariation{DateOnSaleTo: &noEndDate})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if v, ok := raw["date_on_sale_to"]; !ok || string(v) != `""` {
+		t.Fatalf("date_on_sale_to: got %s (present %v), want empty string", v, ok)
+	}
+}
+
+// ProductVariation's counterpart to
+// TestProductsUpdate_UntouchedSaleEndDateStaysOffTheWire.
+func TestProductVariationsUpdate_UntouchedSaleEndDateStaysOffTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	stockQuantity := 0
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &ProductVariation{ID: 200})
+	})
+
+	_, _, err := client.ProductVariations.Update(context.Background(), "100", "200", &ProductVariation{StockQuantity: &stockQuantity})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, ok := raw["date_on_sale_to"]; ok {
+		t.Fatal("date_on_sale_to key present in a stock-only update")
+	}
+}

@@ -54,7 +54,10 @@ type Product struct {
 	SalePrice         *FlexibleString     `json:"sale_price,omitempty"`
 	DateOnSaleFrom    string              `json:"date_on_sale_from,omitempty"`
 	DateOnSaleFromGmt string              `json:"date_on_sale_from_gmt,omitempty"`
-	DateOnSaleTo      string              `json:"date_on_sale_to,omitempty"`
+	// DateOnSaleTo is a pointer for the same reason as SalePrice: nil leaves
+	// Woo's end date alone, "" clears it. A stale end date in the past keeps
+	// any sale inactive whatever sale_price says.
+	DateOnSaleTo      *string             `json:"date_on_sale_to,omitempty"`
 	DateOnSaleToGmt   string              `json:"date_on_sale_to_gmt,omitempty"`
 	PriceHtml         string              `json:"price_html,omitempty"`
 	OnSale            bool                `json:"on_sale,omitempty"`

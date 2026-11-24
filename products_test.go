@@ -431,3 +431,50 @@ func loadProductsFixture(t *testing.T) []Product {
 
 	return products
 }
+
+// TestProductsUpdate_ClearedSaleEndDateReachesTheWire: an explicitly empty
+// DateOnSaleTo must be sent, or Woo keeps an old end date -- and a sale
+// whose end date has passed never goes live, whatever sale_price says.
+func TestProductsUpdate_ClearedSaleEndDateReachesTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &Product{ID: 20})
+	})
+
+	noEndDate := ""
+	_, _, err := client.Products.Update(context.Background(), "20", &Product{DateOnSaleTo: &noEndDate})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	v, ok := raw["date_on_sale_to"]
+	if !ok {
+		t.Fatal("date_on_sale_to key missing -- omitempty dropped a cleared sale end date")
+	}
+	if string(v) != `""` {
+		t.Errorf("date_on_sale_to: got %s, want empty string", v)
+	}
+}
+
+// TestProductsUpdate_UntouchedSaleEndDateStaysOffTheWire: a caller that
+// never sets DateOnSaleTo (a stock-only push) leaves Woo's value alone.
+func TestProductsUpdate_UntouchedSaleEndDateStaysOffTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	stockQuantity := 0
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &Product{ID: 20})
+	})
+
+	_, _, err := client.Products.Update(context.Background(), "20", &Product{StockQuantity: &stockQuantity})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, ok := raw["date_on_sale_to"]; ok {
+		t.Fatal("date_on_sale_to key present in a stock-only update")
+	}
+}

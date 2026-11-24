@@ -42,7 +42,8 @@ type ProductVariation struct {
 	SalePrice         *FlexibleString    `json:"sale_price,omitempty"`
 	DateOnSaleFrom    string             `json:"date_on_sale_from,omitempty"`
 	DateOnSaleFromGmt string             `json:"date_on_sale_from_gmt,omitempty"`
-	DateOnSaleTo      string             `json:"date_on_sale_to,omitempty"`
+	// DateOnSaleTo is a pointer -- see Product.DateOnSaleTo for why.
+	DateOnSaleTo      *string            `json:"date_on_sale_to,omitempty"`
 	DateOnSaleToGmt   string             `json:"date_on_sale_to_gmt,omitempty"`
 	OnSale            bool               `json:"on_sale,omitempty"`
 	Status            string             `json:"status,omitempty"`
