@@ -19,16 +19,21 @@ type RefundsService struct {
 
 // Refund object. Reference: https://woocommerce.github.io/woocommerce-rest-api-docs/#order-refund-properties
 type Refund struct {
-	ID              int              `json:"id,omitempty"`
-	DateCreated     string           `json:"date_created,omitempty"`
-	DateCreatedGmt  string           `json:"date_created_gmt,omitempty"`
-	Amount          string           `json:"amount,omitempty"`
-	Reason          string           `json:"reason,omitempty"`
-	RefundedBy      int              `json:"refunded_by,omitempty"`
-	RefundedPayment bool             `json:"refunded_payment,omitempty"`
-	ApiRefund       bool             `json:"api_refund,omitempty"`
-	MetaData        []MetaData       `json:"meta_data,omitempty"`
-	LineItems       []RefundLineItem `json:"line_items,omitempty"`
+	ID              int    `json:"id,omitempty"`
+	DateCreated     string `json:"date_created,omitempty"`
+	DateCreatedGmt  string `json:"date_created_gmt,omitempty"`
+	Amount          string `json:"amount,omitempty"`
+	Reason          string `json:"reason,omitempty"`
+	RefundedBy      int    `json:"refunded_by,omitempty"`
+	RefundedPayment bool   `json:"refunded_payment,omitempty"`
+	// ApiRefund asks Woo to refund through the payment gateway. Woo defaults it
+	// to true when absent, so it is a pointer: nil omits it, false is sent.
+	ApiRefund *bool `json:"api_refund,omitempty"`
+	// ApiRestock asks Woo to put refunded line items back in stock. Woo defaults
+	// it to true when absent; set false to keep stock untouched.
+	ApiRestock *bool            `json:"api_restock,omitempty"`
+	MetaData   []MetaData       `json:"meta_data,omitempty"`
+	LineItems  []RefundLineItem `json:"line_items,omitempty"`
 }
 
 type RefundLineItem struct {
@@ -46,7 +51,10 @@ type RefundLineItem struct {
 	Price       float64     `json:"price,omitempty"`
 	RefundTotal float64     `json:"refund_total,omitempty"`
 	Taxes       []RefundTax `json:"taxes,omitempty"`
-	MetaData    []MetaData  `json:"meta_data,omitempty"`
+	// RefundTax is the per-tax-rate amount to refund on create:
+	// [{"id": <tax rate id>, "refund_total": <amount>}].
+	RefundTax []RefundTax `json:"refund_tax,omitempty"`
+	MetaData  []MetaData  `json:"meta_data,omitempty"`
 }
 
 type RefundTax struct {

@@ -110,6 +110,28 @@ result, _, err := woo.Orders.Batch(ctx, &woocommerce.BatchOrderUpdate{
 })
 ```
 
+### Create a refund without restocking
+
+`ApiRefund` and `ApiRestock` are `*bool`: WooCommerce treats both as `true` when
+absent, so `nil` leaves Woo's default and an explicit `false` is sent.
+(Since v1.0.15 — `ApiRefund` was a plain `bool` before, which could never send `false`.)
+
+```go
+no, yes := false, true
+refund, _, err := woo.Refunds.Create(ctx, "723", &woocommerce.Refund{
+    Amount:     "12.10",
+    ApiRefund:  &yes, // refund through the payment gateway
+    ApiRestock: &no,  // keep stock as it is
+    LineItems: []woocommerce.RefundLineItem{{
+        ID:          73, // order line item id
+        Quantity:    1,
+        RefundTotal: 10,
+        RefundTax:   []woocommerce.RefundTax{{ID: 2, RefundTotal: 2.1}}, // tax rate id
+    }},
+    MetaData: []woocommerce.MetaData{{Key: "my_refund_id", Value: "..."}},
+})
+```
+
 ## Testing
 
 Each service is backed by an interface (`OrdersServiceInterface`, `ProductsServiceInterface`, etc.), making it straightforward to substitute a mock in your own tests.
