@@ -172,6 +172,52 @@ func TestProductsUpdate_UntouchedSalePriceStaysOffTheWire(t *testing.T) {
 	}
 }
 
+// TestProductsUpdate_ClearedImagesReachTheWire: an explicitly empty image
+// list (a non-nil pointer to an empty slice) is sent as "images": [] so a
+// caller can remove a product's last image; nil leaves Woo's images alone.
+func TestProductsUpdate_ClearedImagesReachTheWire(t *testing.T) {
+	var raw map[string]json.RawMessage
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		raw = nil
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode request body: %v", err)
+		}
+		writeJSON(w, &Product{ID: 20})
+	})
+
+	none := []Image{}
+	if _, _, err := client.Products.Update(context.Background(), "20", &Product{Images: &none}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if v, ok := raw["images"]; !ok || string(v) != "[]" {
+		t.Fatalf("images: got %s (present %v), want []", v, ok)
+	}
+
+	if _, _, err := client.Products.Update(context.Background(), "20", &Product{Name: "x"}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, ok := raw["images"]; ok {
+		t.Fatal("images key present in an update that never set it -- would replace Woo's images")
+	}
+}
+
+// TestProductsGet_ImagesDecode: a product's images, with Woo's ids, are
+// read back through the pointer.
+func TestProductsGet_ImagesDecode(t *testing.T) {
+	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":20,"images":[{"id":31,"src":"https://shop.example/a.webp","alt":"A"}]}`))
+	})
+
+	product, _, err := client.Products.Get(context.Background(), "20")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if product.Images == nil || len(*product.Images) != 1 || (*product.Images)[0].Source != "https://shop.example/a.webp" {
+		t.Fatalf("images: got %+v", product.Images)
+	}
+}
+
 func TestProductsDelete(t *testing.T) {
 	client := newTestServerFn(t, func(w http.ResponseWriter, r *http.Request) {
 		assertMethod(t, r, http.MethodDelete)
